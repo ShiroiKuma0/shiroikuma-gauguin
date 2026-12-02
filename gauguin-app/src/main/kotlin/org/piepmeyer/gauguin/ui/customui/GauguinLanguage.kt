@@ -2,9 +2,11 @@ package org.piepmeyer.gauguin.ui.customui
 
 import android.content.Context
 import android.content.res.Configuration
+import android.icu.util.ULocale
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
 import androidx.core.os.LocaleListCompat
+import org.piepmeyer.gauguin.R
 import org.xmlpull.v1.XmlPullParser
 import java.util.Locale
 
@@ -17,11 +19,25 @@ import java.util.Locale
  * the process starts: EMUI does not keep the system's per-app locale across a sideload update,
  * and below Android 13 AppCompat keeps nothing by itself. Stored there, it travels in the export.
  *
- * The picker's list is read from the locale configuration the build generates from the
- * `values-*` directories, so picker and declaration cannot drift apart.
+ * The picker offers the fork's short list, [LISTED]: 日本語 and English, then the languages in
+ * which upstream's strings are translated to four fifths or more, one row per language. The
+ * build generates the locale declaration from the `values-*` directories; the picker filters it
+ * through that list.
  */
 object GauguinLanguage {
     const val KEY = "app_language"
+
+    /** Always on top of the picker, outside the box that scrolls, in this order */
+    const val PINNED_JAPANESE = "ja"
+    const val PINNED_ENGLISH = "en-US"
+
+    /**
+     * The languages the picker offers. Measured on 2026-12-02 against upstream's 194 translatable
+     * strings of 0.53.4: de-DE, fr and ja 100 %, ar, ru and uk 94 %, zh-CN 92 %, es 87 %,
+     * zh-TW 82 %; pl 12 %, it 9 %, nl 3 % and the empty ones are left out. Measure again after
+     * an upstream sync.
+     */
+    private val LISTED = listOf(PINNED_JAPANESE, PINNED_ENGLISH, "ar", "de-DE", "es", "fr", "ru", "uk", "zh-CN", "zh-TW")
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(GauguinUiConfig.PREFS, Context.MODE_PRIVATE)
 
@@ -85,10 +101,64 @@ object GauguinLanguage {
         return tags.distinct()
     }
 
-    /** A language written in its own language, with its tag: "日本語 (ja)" */
+    /** The short list, as far as the build declares it; the pinned pair is always in it */
+    fun listedTags(context: Context): List<String> {
+        val shipped = shippedTags(context)
+        return LISTED.filter { shipped.isEmpty() || it in shipped || it == PINNED_JAPANESE || it == PINNED_ENGLISH }
+    }
+
+    /**
+     * What the picker shows of one language. A language declared without a country shows the
+     * flag, the country and the tag of its likely country ("ja" → Japan, "ja-JP"); what is stored
+     * and applied stays the declared [tag].
+     */
+    class Entry(
+        val tag: String,
+    ) {
+        val locale: Locale = Locale.forLanguageTag(tag)
+
+        val country: String =
+            locale.country.ifEmpty { runCatching { ULocale.addLikelySubtags(ULocale.forLocale(locale)).country }.getOrDefault("") }
+
+        /** Its name in its own language; the two Chinese rows differ by script */
+        val name: String
+            get() {
+                val language = locale.getDisplayLanguage(locale).replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+                return when (tag) {
+                    "zh-CN" -> "$language (简体)"
+                    "zh-TW" -> "$language (繁體)"
+                    else -> language
+                }
+            }
+
+        val countryName: String
+            get() = if (country.isEmpty()) "" else Locale.Builder().setRegion(country).build().getDisplayCountry(locale)
+
+        val shownTag: String
+            get() = if (country.isEmpty()) locale.language else "${locale.language}-$country"
+
+        /** The bundled flag of the country; the globe where there is none */
+        val flag: Int
+            get() = FLAGS[country] ?: R.drawable.sk_flag_globe
+    }
+
+    private val FLAGS =
+        mapOf(
+            "JP" to R.drawable.sk_flag_jp,
+            "US" to R.drawable.sk_flag_us,
+            "EG" to R.drawable.sk_flag_eg,
+            "DE" to R.drawable.sk_flag_de,
+            "ES" to R.drawable.sk_flag_es,
+            "FR" to R.drawable.sk_flag_fr,
+            "RU" to R.drawable.sk_flag_ru,
+            "UA" to R.drawable.sk_flag_ua,
+            "CN" to R.drawable.sk_flag_cn,
+            "TW" to R.drawable.sk_flag_tw,
+        )
+
+    /** A language written in its own language, with its tag: "日本語 (ja-JP)" */
     fun displayName(tag: String): String {
-        val locale = Locale.forLanguageTag(tag)
-        val name = locale.getDisplayName(locale).replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
-        return "$name ($tag)"
+        val entry = Entry(tag)
+        return "${entry.name} (${entry.shownTag})"
     }
 }

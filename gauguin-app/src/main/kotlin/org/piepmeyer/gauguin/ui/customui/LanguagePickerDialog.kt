@@ -1,35 +1,45 @@
 package org.piepmeyer.gauguin.ui.customui
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import org.piepmeyer.gauguin.R
+import org.piepmeyer.gauguin.ui.customui.chrome.Pills
 import org.piepmeyer.gauguin.ui.customui.chrome.SkDialogs
+import org.piepmeyer.gauguin.ui.customui.chrome.SkIcons
 import org.piepmeyer.gauguin.ui.customui.chrome.SkRole
 import org.piepmeyer.gauguin.ui.customui.chrome.SkRoles
-import java.util.Locale
 
 /**
- * The app-language list, in the look the black-yellow-theme skill settles for it (2026-11-24):
+ * The app-language picker, in the form the black-yellow-theme skill settles for it (2026-11-27).
+ * From top to bottom:
  *
- *  - rows are plain; **only the current language sits in a pill** — full width, 3 dp, its name bold;
- *  - each row: the selection ring, the language's name in its own language with the country or
- *    region beneath it in dim gold, and at the right, in a column of its own, the tag in dim-gold
- *    monospace;
- *  - the tag column is at the right on every row, also for right-to-left languages, whose name
- *    stays at the left like the others;
- *  - "System default" comes first, with no country line and no tag;
- *  - a 1 px hairline between rows, inset to the text, none next to the current row's pill;
- *  - choosing a row applies it at once and closes the list; one Cancel pill.
+ *  - the title, with the globe;
+ *  - 日本語, then English, as two full-width outlined pills that never scroll — the current one
+ *    thick (3 dp, bold, filled mark), the other thin; both thin when the language is neither;
+ *  - one framed, rounded box that scrolls by itself: "System default" first, with a globe, then
+ *    the other listed languages by their own name, as plain rows with 1 px hairlines; the
+ *    current row sits in a thick pill, with no hairline touching it;
+ *  - the Cancel pill.
+ *
+ * Each pill and row, left to right: the selection ring, the flag (a bundled image), the
+ * language's name in its own language over its country in dim gold, and at the right the tag in
+ * dim-gold monospace — at the right also for a right-to-left language.
  *
  * Every colour is a role. The rows are drawn here, so the dialog's own styling pass leaves them alone.
  */
@@ -39,133 +49,216 @@ object LanguagePickerDialog {
         onPick: (String) -> Unit,
     ) {
         val current = GauguinLanguage.tag(context)
-        val tags = listOf("") + GauguinLanguage.shippedTags(context).sortedBy { nameOf(it).lowercase() + " " + it }
-        val config = GauguinUiConfig(context)
-        val face = GauguinFonts.typeface(context, config.fontFamily)
-        val text = SkRoles[SkRole.DIALOG_TEXT]
-        val dim = SkRoles[SkRole.NOTE]
-        val line = SkRoles[SkRole.LIST_DIVIDER]
+        val listed = GauguinLanguage.listedTags(context)
+        val pinned = listOf(GauguinLanguage.PINNED_JAPANESE, GauguinLanguage.PINNED_ENGLISH)
+        // a language chosen earlier that is no longer listed stays in force and is shown
+        val others =
+            (listed - pinned.toSet() + listOfNotNull(current.takeIf { it.isNotEmpty() && it !in listed }))
+                .map { GauguinLanguage.Entry(it) }
+                .sortedWith(compareBy({ it.name.lowercase(it.locale) }, { it.tag }))
+        val face = GauguinFonts.typeface(context, GauguinUiConfig(context).fontFamily)
 
-        fun dp(value: Float): Int = (value * context.resources.displayMetrics.density).toInt()
+        fun dp(value: Float): Int = Pills.dp(context, value)
 
-        val list =
+        lateinit var dialog: AlertDialog
+
+        fun choose(tag: String) {
+            dialog.dismiss()
+            if (tag != current) onPick(tag)
+        }
+
+        val content =
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(12f), dp(4f), dp(12f), dp(4f))
+                setPadding(dp(16f), dp(8f), dp(16f), 0)
                 SkDialogs.keep(this)
             }
-        val scroll = ScrollView(context).apply { addView(list) }
+        for (tag in pinned) {
+            content.addView(
+                row(context, GauguinLanguage.Entry(tag), tag == current, pill = true, face) { choose(tag) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(6f)
+                },
+            )
+        }
 
-        val dialog =
+        val rows =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(6f), dp(6f), dp(6f), dp(6f))
+            }
+        var currentRow: View? = null
+        // "System default" has no country and no tag: the app follows the phone
+        val entries: List<GauguinLanguage.Entry?> = listOf<GauguinLanguage.Entry?>(null) + others
+        entries.forEachIndexed { index, entry ->
+            val tag = entry?.tag.orEmpty()
+            val isCurrent = tag == current
+            val previousIsCurrent = index > 0 && entries[index - 1]?.tag.orEmpty() == current
+            // a hairline between two rows, inset to the box, none touching the current row's pill
+            if (index > 0 && !isCurrent && !previousIsCurrent) {
+                rows.addView(
+                    View(context).apply { setBackgroundColor(SkRoles[SkRole.LIST_DIVIDER]) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
+                        leftMargin = dp(10f)
+                        rightMargin = dp(10f)
+                    },
+                )
+            }
+            val view = row(context, entry, isCurrent, pill = isCurrent, face) { choose(tag) }
+            if (isCurrent) currentRow = view
+            rows.addView(view, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        val scroll =
+            ScrollView(context).apply {
+                addView(rows)
+                isVerticalScrollBarEnabled = false
+            }
+        content.addView(
+            LinearLayout(context).apply {
+                background =
+                    GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = dp(18f).toFloat()
+                        setStroke(dp(1.25f).coerceAtLeast(1), SkRoles[SkRole.DIALOG_FRAME])
+                    }
+                val inset = dp(2f)
+                setPadding(inset, inset, inset, inset)
+                addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            },
+            // the box takes what the pinned pair and the buttons leave, and scrolls inside it
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = dp(4f) },
+        )
+
+        dialog =
             AlertDialog
                 .Builder(context)
-                .setTitle(R.string.sk_section_language)
-                .setView(scroll)
+                .setCustomTitle(title(context, face))
+                .setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
                 .create()
+        dialog.show()
+        // open with the current row in view
+        currentRow?.let { row -> scroll.post { scroll.scrollTo(0, (row.top - dp(48f)).coerceAtLeast(0)) } }
+    }
 
-        var currentRow: View? = null
-        tags.forEachIndexed { index, tag ->
-            val isCurrent = tag == current
-            val beforeCurrent = tags.getOrNull(index + 1) == current
-
-            val row =
-                LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    // one geometry for every language: ring, name, tag — left to right
-                    layoutDirection = View.LAYOUT_DIRECTION_LTR
-                    setPadding(dp(10f), dp(8f), dp(12f), dp(8f))
-                    minimumHeight = dp(44f)
-                    isClickable = true
-                    isFocusable = true
-                    if (isCurrent) {
-                        background =
-                            GradientDrawable().apply {
-                                shape = GradientDrawable.RECTANGLE
-                                cornerRadius = dp(22f).toFloat()
-                                setStroke(dp(3f), SkRoles[SkRole.DIALOG_BUTTON_FRAME])
-                            }
-                    }
-                    setOnClickListener {
-                        dialog.dismiss()
-                        if (!isCurrent) onPick(tag)
-                    }
-                }
-
-            row.addView(
-                View(context).apply { background = ring(context, isCurrent) },
-                LinearLayout.LayoutParams(dp(18f), dp(18f)).apply { rightMargin = dp(12f) },
+    /** The title: the globe in the section's colour, then "App language" */
+    private fun title(
+        context: Context,
+        face: Typeface?,
+    ): View =
+        TextView(context).apply {
+            setText(R.string.sk_section_language)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+            setTextColor(SkRoles[SkRole.DIALOG_TITLE])
+            typeface = face
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(Pills.dp(context, 24f), Pills.dp(context, 20f), Pills.dp(context, 24f), Pills.dp(context, 6f))
+            compoundDrawablePadding = Pills.dp(context, 10f)
+            setCompoundDrawablesRelativeWithIntrinsicBounds(
+                SkIcons.drawable(context, SkIcons.Icon.GLOBE, SkRoles[SkRole.SECTION_WORDS], 25f),
+                null,
+                null,
+                null,
             )
+            SkDialogs.keep(this)
+        }
 
-            val names =
-                LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutDirection = View.LAYOUT_DIRECTION_LTR
-                }
+    /** One language; a null [entry] is "System default", with the globe */
+    private fun row(
+        context: Context,
+        entry: GauguinLanguage.Entry?,
+        isCurrent: Boolean,
+        pill: Boolean,
+        face: Typeface?,
+        onClick: () -> Unit,
+    ): View {
+        fun dp(value: Float): Int = Pills.dp(context, value)
+        val text = SkRoles[SkRole.DIALOG_TEXT]
+        val dim = SkRoles[SkRole.NOTE]
+        val frame = SkRoles[SkRole.DIALOG_BUTTON_FRAME]
+
+        val row =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                // one geometry for every language: ring, flag, name, tag — left to right
+                layoutDirection = View.LAYOUT_DIRECTION_LTR
+                setPadding(dp(14f), dp(7f), dp(16f), dp(7f))
+                minimumHeight = dp(46f)
+                isClickable = true
+                isFocusable = true
+                background =
+                    if (pill) {
+                        Pills.background(context, frame, main = isCurrent)
+                    } else {
+                        RippleDrawable(ColorStateList.valueOf(SkRoles.ripple(frame)), null, ColorDrawable(Color.WHITE))
+                    }
+                setOnClickListener { onClick() }
+            }
+
+        row.addView(
+            View(context).apply { background = ring(context, isCurrent) },
+            LinearLayout.LayoutParams(dp(18f), dp(18f)),
+        )
+        row.addView(
+            ImageView(context).apply { setImageResource(entry?.flag ?: R.drawable.sk_flag_globe) },
+            LinearLayout.LayoutParams(dp(27f), dp(25.5f)).apply {
+                leftMargin = dp(12f)
+                rightMargin = dp(12f)
+            },
+        )
+
+        val names =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutDirection = View.LAYOUT_DIRECTION_LTR
+            }
+        names.addView(
+            TextView(context).apply {
+                this.text = entry?.name ?: context.getString(R.string.sk_set_lang_system)
+                setTextColor(text)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                typeface = if (isCurrent) Typeface.create(face, Typeface.BOLD) else face
+                textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+            },
+        )
+        val country = entry?.countryName.orEmpty()
+        if (country.isNotEmpty()) {
             names.addView(
                 TextView(context).apply {
-                    this.text = if (tag.isEmpty()) context.getString(R.string.sk_set_lang_system) else nameOf(tag)
-                    setTextColor(text)
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                    typeface = if (isCurrent) Typeface.create(face, Typeface.BOLD) else face
+                    this.text = country
+                    setTextColor(dim)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    typeface = face
                     textAlignment = View.TEXT_ALIGNMENT_VIEW_START
                 },
             )
-            val region = if (tag.isEmpty()) "" else regionOf(tag)
-            if (region.isNotEmpty()) {
-                names.addView(
-                    TextView(context).apply {
-                        this.text = region
-                        setTextColor(dim)
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                        typeface = face
-                        textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-                    },
-                )
-            }
-            row.addView(names, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-
-            if (tag.isNotEmpty()) {
-                row.addView(
-                    TextView(context).apply {
-                        this.text = tag
-                        setTextColor(dim)
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                        typeface = Typeface.MONOSPACE
-                        gravity = Gravity.END
-                        textDirection = View.TEXT_DIRECTION_LTR
-                    },
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                        leftMargin = dp(12f)
-                    },
-                )
-            }
-
-            list.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            if (isCurrent) currentRow = row
-
-            // the hairline under this row: inset to the text, and none beside the current row's pill
-            if (index < tags.lastIndex && !isCurrent && !beforeCurrent) {
-                list.addView(
-                    View(context).apply { setBackgroundColor(line) },
-                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply {
-                        leftMargin = dp(40f)
-                        rightMargin = dp(12f)
-                    },
-                )
-            }
         }
+        row.addView(names, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
-        dialog.show()
-        currentRow?.let { row -> scroll.post { scroll.scrollTo(0, (row.top - row.height * 2).coerceAtLeast(0)) } }
+        if (entry != null) {
+            row.addView(
+                TextView(context).apply {
+                    this.text = entry.shownTag
+                    setTextColor(dim)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    typeface = Typeface.MONOSPACE
+                    gravity = Gravity.END
+                    textDirection = View.TEXT_DIRECTION_LTR
+                },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                    leftMargin = dp(12f)
+                },
+            )
+        }
+        return row
     }
 
     /** The selection mark: a ring, with a dot on the current row */
     private fun ring(
         context: Context,
         on: Boolean,
-    ): android.graphics.drawable.Drawable {
+    ): Drawable {
         val density = context.resources.displayMetrics.density
         val color = if (on) SkRoles[SkRole.MARK_ON] else SkRoles[SkRole.SWITCH_OFF]
         val outline =
@@ -181,17 +274,5 @@ object LanguagePickerDialog {
             }
         val inset = (5 * density).toInt()
         return LayerDrawable(arrayOf(outline, dot)).apply { setLayerInset(1, inset, inset, inset, inset) }
-    }
-
-    /** A language's name in its own language: "日本語", "Deutsch" */
-    fun nameOf(tag: String): String {
-        val locale = Locale.forLanguageTag(tag)
-        return locale.getDisplayLanguage(locale).replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
-    }
-
-    /** Its country or region, in that language; empty when the tag names none */
-    private fun regionOf(tag: String): String {
-        val locale = Locale.forLanguageTag(tag)
-        return locale.getDisplayCountry(locale)
     }
 }
