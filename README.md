@@ -10,7 +10,7 @@ A fork of [Gauguin](https://github.com/meikpiep/gauguin) with **major additions*
 
 Installs **side-by-side** with upstream Gauguin (app id `shiroikuma.gauguin`).
 
-**📥 Latest release: [`0.53.4+027`](https://github.com/ShiroiKuma0/shiroikuma-gauguin/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-gauguin/releases)
+**📥 Latest release: [`0.53.4+028`](https://github.com/ShiroiKuma0/shiroikuma-gauguin/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-gauguin/releases)
 
 </div>
 
@@ -70,7 +70,7 @@ The row shows exactly the digits of the grid, the zero first. The keys are round
 
 A **tap** on a key enters the number; a **long-press** enters a possible number — the other way round from upstream, and a switch in the Keypad section brings upstream's order back.
 
-**Several cells can be selected at once**: slide a finger over them, or long-press one cell and tap the others. A key then puts its number into all of them as a possible number, as a single undo step. Selected cells carry a dim shade up to their cage's frame instead of a thick frame of their own.
+**Several cells can be selected at once**: slide a finger over them, or long-press one cell and tap the others. A key then puts its number into all of them as a possible number, and the eraser clears them all — each as a single undo step. Selected cells carry a dim shade up to their cage's frame instead of a thick frame of their own.
 
 ---
 

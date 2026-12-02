@@ -8,6 +8,20 @@ at 1 on every new upstream release.
 
 ---
 
+## 白い熊 GNU Gauguin 0.53.4+028 — 2026-12-02
+
+Built on upstream **0.53.4** (versionCode 81); fork versionCode `810028`. Two follow-ups to `+027`.
+
+* **The eraser clears every selected cell.** With several cells selected together, the bottom bar's
+  "×" clears the numbers and possible numbers of all of them, as one undo step; revealed cells are
+  left alone. With one cell selected it works as before.
+* **The help text matches the keys in every language.** The instructions now say that a tap enters
+  the number and a long-press a possible number in Arabic, German, Spanish, French, Russian,
+  Ukrainian and both Chinese as well; `+027` had reworded English and Japanese only. A typo for
+  "tap" in the Traditional Chinese text is corrected on the way.
+
+---
+
 ## 白い熊 GNU Gauguin 0.53.4+027 — 2026-12-02
 
 Built on upstream **0.53.4** (versionCode 81); fork versionCode `810027`. The game screen of a large
