@@ -8,6 +8,79 @@ at 1 on every new upstream release.
 
 ---
 
+## 白い熊 GNU Gauguin 0.53.4+027 — 2026-12-02
+
+Built on upstream **0.53.4** (versionCode 81); fork versionCode `810027`. The game screen of a large
+upright screen is rearranged around a one-row number pad, several cells can be selected at once,
+and the app-language picker takes its settled form. Builds `+016` to `+026` were steps on the way
+and were not released.
+
+### The number pad on a large upright screen
+
+* **One row of keys instead of three rows of three**, at the very bottom of the screen, on one line
+  with the bottom bar's three actions, which are raised a few dp to the keys' centre line. The keys
+  are drawn and touched above the bar.
+* **The row shows exactly the grid's digits**, the zero as the first key. Upstream's filler keys,
+  greyed out to fill a row of three, are gone. Smaller screens and landscape keep upstream's pad,
+  with the zero last.
+* **The "?" button sits at the right end of the row**, in its small size, instead of riding on the
+  bottom bar's upper edge.
+* **The menu button moves down beside the row**, the top of its three lines level with the keys'
+  top; the lines stay above the system's gesture strip.
+* Keys and "?" are centred on the screen as one group; where a grid has so many digits that the
+  group would reach the menu button or the bar's actions, it is pushed into the room between them
+  and the keys are narrowed to fit.
+* **The grid takes the freed height**: the gaps above and below it are tightened (4 dp under the top
+  line, 8 dp above the keys).
+* **Fix — the cell-size cap came back at 96 dp.** The "maximum cell size" slider was still declared
+  with upstream's maximum, so opening the settings page clamped the stored 240 dp back to 96. The
+  slider is declared up to 240 dp now, and the stored value is lifted once more.
+
+### Keys
+
+* **Round keys with a thin frame** — the defaults of the Keypad section's two sliders are now a
+  1 dp frame and a 32 dp corner (before: 2 dp and 10 dp), on every screen size. Values stored under
+  the old look are dropped once, on the first start of this build.
+* **A tap enters the number, a long-press a possible number** — the other way round from upstream.
+  New switch in the Keypad section, *Tap enters the number, long-press a possible number*, on by
+  default; off gives upstream's order. The help text is reworded in English and Japanese.
+
+### Selecting several cells
+
+* **Slide** over the board: every cell the finger passes is selected.
+* **Long-press** a cell: from then on a tap adds the tapped cell to the selection, or takes it out
+  again; a second long-press ends that and leaves the one cell.
+* **With two or more cells selected, a key puts its number into all of them as a possible number**
+  — or takes it out of all, where all have it. Cells holding a number are left alone. The whole
+  entry is one undo step.
+* New switch in the Grid section, *Select several cells: slide across them, or long-press one and
+  tap the others*, on by default. While it is on, upstream's long-press on a cell (enter the only
+  possible number, copy the last possible numbers) is not available.
+* **A selected cell carries a dim shade** up to its cage's frame, and selected cells side by side in
+  a cage form one band — instead of a thick frame around each. The shade is the Grid section's
+  *Selected cell* role, whose default is now `#454500`.
+
+### App language
+
+* **The picker in its settled form**: the title with the globe; 日本語, then English, as two
+  full-width pills that never scroll (the current one thick and bold); under them one framed box
+  that scrolls by itself, with *System default* first and the other languages by their own name,
+  hairlines between the rows, the current row in a thick pill; a Cancel pill below.
+* **Flags**: every pill and row carries a bundled image (Noto Color Emoji), never emoji text. A
+  language declared without a country shows the flag, country and tag of its likely country
+  (`ja` → `ja-JP`, 日本); *System default* shows a globe.
+* **A short list**: 日本語, English, and the languages translated to four fifths or more of
+  upstream's 194 strings — العربية, Deutsch, español, français, русский, українська, 中文 (简体),
+  中文 (繁體). Polski, italiano, Nederlands and the eleven languages upstream declares with no
+  strings are no longer offered. A language chosen earlier stays in force and is shown.
+
+### Japanese
+
+* Every new string — the two switches and the reworded help text — is translated; the key sets of
+  the default and the Japanese strings match.
+
+---
+
 ## 白い熊 GNU Gauguin 0.53.4+015 — 2026-11-24
 
 Built on upstream **0.53.4** (versionCode 81); fork versionCode `810015`. The first release on the

@@ -6,11 +6,11 @@
 
 **A KenKen-style calculation puzzle, rebuilt in pure black and pure yellow.**
 
-A fork of [Gauguin](https://github.com/meikpiep/gauguin) with **major additions**: a black-and-yellow look with a hundred settable colour roles that survives every upstream release, a full Japanese translation with an in-app language choice, a menu button that answers at once, a Diagnostics section, a category backup written as one timestamped ZIP, and an automation contract that lets a sister app export the state without touching the screen — and back the app's data up and put it back on a wiped phone.
+A fork of [Gauguin](https://github.com/meikpiep/gauguin) with **major additions**: a black-and-yellow look with a hundred settable colour roles that survives every upstream release, a full Japanese translation with an in-app language choice, a one-row number pad that leaves the screen to the grid, several cells selected and pencilled at once, a menu button that answers at once, a Diagnostics section, a category backup written as one timestamped ZIP, and an automation contract that lets a sister app export the state without touching the screen — and back the app's data up and put it back on a wiped phone.
 
 Installs **side-by-side** with upstream Gauguin (app id `shiroikuma.gauguin`).
 
-**📥 Latest release: [`0.53.4+015`](https://github.com/ShiroiKuma0/shiroikuma-gauguin/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-gauguin/releases)
+**📥 Latest release: [`0.53.4+027`](https://github.com/ShiroiKuma0/shiroikuma-gauguin/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-gauguin/releases)
 
 </div>
 
@@ -40,7 +40,7 @@ Upstream's layouts are not edited for any of it. A theme overlay points upstream
 
 Upstream has no Japanese translation; this fork carries a **full one** — the game, the settings, and every string the fork adds.
 
-The UI page's first section is **App language**: the 24 languages the app ships, each written in its own language with its region and tag, the current one in a pill. The choice applies at once, to this app only, travels in the export, and is put back at every start.
+The UI page's first section is **App language**. Its picker pins 日本語 and English on top as two pills that never scroll; under them a framed list holds "System default" and the languages the app is really translated into — ten in all, not the 24 upstream declares — each with its flag, its name in its own language, its country and its tag. The choice applies at once, to this app only, travels in the export, and is put back at every start.
 
 ---
 
@@ -48,7 +48,7 @@ The UI page's first section is **App language**: the 24 languages the app ships,
 
 On a phone with gesture navigation the system keeps the bottom strip of the screen for itself, and a touch landing there reaches an app about 300 ms late — measured on the phone, with raw touch recordings. Gauguin's bottom bar lies inside that strip.
 
-So the menu button is lifted out of the bar and sits right above its left end; the bar and its other buttons stay. A tap opens the drawer, a long-press opens the UI page, and the long-press is timed from the moment the finger landed.
+So the menu button is lifted out of the bar into a view of its own at the left edge, its three lines above that strip; the bar and its other buttons stay. A tap opens the drawer, a long-press opens the UI page, and the long-press is timed from the moment the finger landed.
 
 ---
 
@@ -60,7 +60,17 @@ A section of the UI page where every diagnostic has its own switch, all off by d
 
 ## 🔲 A grid as large as the screen
 
-On a large upright screen the number pad sits below the grid rather than beside it, and the cell-size cap is lifted to 240 dp, so the board fills an unfolded screen.
+On a large upright screen — an unfolded phone, a tablet in portrait — the number pad is **one row of round keys at the very bottom**, on one line with the bottom bar's actions, with the "?" button at its right end. Everything above belongs to the grid, and the cell-size cap is lifted to 240 dp, so the board fills an unfolded screen.
+
+The row shows exactly the digits of the grid, the zero first. The keys are round with a thin frame, so the pad does not look like the board's cages.
+
+---
+
+## ✍️ Tap to enter, slide to select
+
+A **tap** on a key enters the number; a **long-press** enters a possible number — the other way round from upstream, and a switch in the Keypad section brings upstream's order back.
+
+**Several cells can be selected at once**: slide a finger over them, or long-press one cell and tap the others. A key then puts its number into all of them as a possible number, as a single undo step. Selected cells carry a dim shade up to their cage's frame instead of a thick frame of their own.
 
 ---
 

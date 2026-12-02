@@ -177,6 +177,20 @@ in `gauguin_ui` (`app_language`), re-asserted in `MainApplication.onCreate`, the
 build's generated locale configuration, and strings that leave the app go through
 `GauguinLanguage.localized`.
 
+**The one-row pad, multi-cell selection and the settled language picker** (`0.53.4+027`,
+2026-12-02): on a large upright screen `GauguinChrome.keypadToBottom` now also makes the pad one row
+of keys (`keypadOneRow`, `keypadOneRowColumns`, `fitKeys`, hooked from upstream's `KeyPadFragment`),
+puts it at the very bottom above the bottom bar in Z, moves the "?" button to its right and raises
+the bar's actions onto its line (`hintBesideKeypad`), and lowers the lifted menu button beside it.
+Keys are round and thin-framed by default; a tap enters the number and a long-press a possible
+number (`GauguinUiConfig.KEY_TAP_ENTERS`). `ui/customui/BoardSelection.kt` selects several cells by
+a slide or by a long-press and taps (`GRID_MULTI_SELECT`; hooks in `GridUI.onTouch`, `MainActivity`'s
+long-click listener, and `Game.enterPossibleNumberInCells` in `gauguin-core`), and a selected cell is
+a shade drawn to the cage's frame (`GridCellUI.drawSelectionShade`). The language picker is the
+dialog of 2026-11-27 with bundled flags and the short list `GauguinLanguage.LISTED` — **measure that
+list again after every upstream sync**. `root_preferences.xml` declares the cell-size slider up to
+240 dp; with upstream's 96 the settings page clamps the stored value.
+
 ## Commit convention — no Claude attribution
 Do **not** add any `Co-Authored-By: Claude …` trailer, nor a "🤖 Generated with Claude Code" /
 Anthropic-attribution line, to commit messages or PR bodies in this repo. End the message at the last
