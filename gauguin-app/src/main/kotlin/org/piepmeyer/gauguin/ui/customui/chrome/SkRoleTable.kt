@@ -182,7 +182,7 @@ internal fun skRoleDefault(
         SkRole.FIELD_FRAME -> of(SkRole.ACCENT)
         SkRole.GRID_BACKGROUND -> of(SkRole.BACKGROUND)
         SkRole.GRID_CELL_BACKGROUND -> of(SkRole.BACKGROUND)
-        SkRole.GRID_SELECTED_BACKGROUND -> mix(0.2f)
+        SkRole.GRID_SELECTED_BACKGROUND -> mix(0.27f)
         SkRole.CAGE_BORDER -> of(SkRole.ACCENT)
         SkRole.CELL_BORDER -> mix(0.785f)
         SkRole.VALUE -> of(SkRole.TEXT)

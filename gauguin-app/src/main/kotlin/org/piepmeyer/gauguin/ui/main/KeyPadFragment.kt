@@ -57,6 +57,10 @@ class KeyPadFragment :
         numbers += rootView.findViewById<MaterialButton>(R.id.button11)
         numbers += rootView.findViewById<MaterialButton>(R.id.button12)
 
+        // 白い熊 fork: under the grid of a large upright screen the pad is one row of keys.
+        org.piepmeyer.gauguin.ui.customui.GauguinChrome
+            .keypadOneRow(parent, rootView, numbers)
+
         return rootView
     }
 
@@ -101,23 +105,45 @@ class KeyPadFragment :
     }
 
     private fun addButtonListeners(numberButton: MaterialButton) {
+        // 白い熊 fork: a tap enters the number and a long-press a possible number, unless the UI
+        // page's Keypad section says upstream's way round. Read at each press, so the switch
+        // works at once.
+        fun tapEnters() =
+            org.piepmeyer.gauguin.ui.customui.GauguinChrome
+                .tapEntersNumber(numberButton.context)
+        // With several cells selected on the board, either press puts a possible number in all.
+        fun inSelection(digit: Int) =
+            org.piepmeyer.gauguin.ui.customui.BoardSelection
+                .enter(numberButton, digit)
         numberButton.setOnClickListener {
-            game.enterPossibleNumber(numberButtonToDigit.getValue(numberButton))
+            val digit = numberButtonToDigit.getValue(numberButton)
+            if (inSelection(digit)) return@setOnClickListener
+            if (tapEnters()) game.enterNumber(digit) else game.enterPossibleNumber(digit)
         }
         numberButton.setOnLongClickListener {
-            game.enterNumber(numberButtonToDigit.getValue(numberButton))
+            val digit = numberButtonToDigit.getValue(numberButton)
+            if (inSelection(digit)) return@setOnLongClickListener true
+            if (tapEnters()) game.enterPossibleNumber(digit) else game.enterNumber(digit)
             true
         }
     }
 
     private fun setButtonStates() {
+        // 白い熊 fork: the one-row pad has as many columns as the grid has digits.
+        org.piepmeyer.gauguin.ui.customui.GauguinChrome
+            .keypadOneRowColumns(rootView, numbers, game.grid.variant.possibleDigits.size)
+
         val visibleRows = ceil(game.grid.variant.possibleDigits.size / numberOfColumnsFromTag().toDouble()).toInt()
         val lastVisibleNumber = visibleRows * numberOfColumnsFromTag() - 1
 
         val digitSetting = game.grid.variant.options.digitSetting
         val digits = digitSetting.numbers.toMutableList()
 
-        if (digitSetting.zeroOnKeyPadShouldBePlacedAtLast()) {
+        // 白い熊 fork: in the one-row pad the zero stays where the digits put it, at the left.
+        if (digitSetting.zeroOnKeyPadShouldBePlacedAtLast() &&
+            !org.piepmeyer.gauguin.ui.customui.GauguinChrome
+                .isKeypadOneRow(rootView)
+        ) {
             digits.remove(0)
             digits.add(lastVisibleNumber, 0)
         }

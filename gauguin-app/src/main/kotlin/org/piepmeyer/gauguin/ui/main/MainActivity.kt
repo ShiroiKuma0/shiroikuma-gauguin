@@ -73,6 +73,12 @@ class MainActivity : AppCompatActivity() {
 
         game.gridUI = binding.gridview
         binding.gridview.setOnLongClickListener {
+            // 白い熊 fork: a long-press starts (or ends) adding cells to the selection.
+            if (org.piepmeyer.gauguin.ui.customui.BoardSelection
+                    .onLongPress(binding.gridview, binding.gridview.grid)
+            ) {
+                return@setOnLongClickListener true
+            }
             if (binding.gridview.cellLastTouched == null) {
                 return@setOnLongClickListener false
             }

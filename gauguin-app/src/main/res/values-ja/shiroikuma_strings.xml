@@ -16,6 +16,7 @@
     <string name="gauguin_ui_font_italic">斜体</string>
 
     <!-- grid -->
+    <string name="gauguin_ui_grid_multi_select">複数のマスを選択: なぞるか、一つを長押ししてから他のマスをタップ</string>
     <string name="gauguin_ui_grid_corner">盤面の角の丸み（dp）</string>
     <string name="gauguin_ui_cage_border_width">ブロックの線の太さ（dp）</string>
     <string name="gauguin_ui_cell_border_width">マスの線の太さ（dp）</string>
@@ -28,6 +29,7 @@
     <string name="gauguin_ui_possibles_font">候補の数字のフォント</string>
 
     <!-- keypad -->
+    <string name="gauguin_ui_key_tap_enters">タップで数字を入力、長押しで候補の数字</string>
     <string name="gauguin_ui_key_text_size">キーの文字の大きさ（%）</string>
     <string name="gauguin_ui_key_font">キーのフォント</string>
     <string name="gauguin_ui_key_weight">キーの文字の太さ</string>

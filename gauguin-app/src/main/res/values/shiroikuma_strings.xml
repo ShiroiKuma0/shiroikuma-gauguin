@@ -20,6 +20,7 @@
     <string name="gauguin_ui_font_italic">Italic</string>
 
     <!-- grid -->
+    <string name="gauguin_ui_grid_multi_select">Select several cells: slide across them, or long-press one and tap the others</string>
     <string name="gauguin_ui_grid_corner">Grid corner roundness (dp)</string>
     <string name="gauguin_ui_cage_border_width">Cage border width (dp)</string>
     <string name="gauguin_ui_cell_border_width">Cell border width (dp)</string>
@@ -32,6 +33,7 @@
     <string name="gauguin_ui_possibles_font">Pencil-mark font</string>
 
     <!-- keypad -->
+    <string name="gauguin_ui_key_tap_enters">Tap enters the number, long-press a possible number</string>
     <string name="gauguin_ui_key_text_size">Button text size (%)</string>
     <string name="gauguin_ui_key_font">Button font</string>
     <string name="gauguin_ui_key_weight">Button text weight</string>

@@ -63,7 +63,7 @@
     <string name="help_rules_title">ルール</string>
     <string name="help_rules_summary">それぞれの行と列を、使える数字で埋めます。同じ数字は、一つの行と一つの列に一度しか使えません。\n\n太い線で囲まれた部分が「ブロック」で、ブロックごとに解くべき計算があります。たとえば「5+」は、そのブロックの数字をすべて足すと 5 になるという意味です。\n\n同じ行または列で重ならなければ、一つのブロックの中で同じ数字を何度使ってもかまいません。</string>
     <string name="help_instructions_title">遊び方</string>
-    <string name="help_instructions_summary">数字ボタンで盤面のマスを埋めていきます。選択中のマスに数字を入れるには、数字ボタンを長押しします。候補の数字を付けたり外したりするには、数字ボタンを押すだけです。\n\n「？」ボタンで、埋めたマスに間違いがないか確かめられます。\n\n途中でやめるときは、白い熊 GNU Gauguin がゲームを自動で保存します。</string>
+    <string name="help_instructions_summary">数字ボタンで盤面のマスを埋めていきます。選択中のマスに数字を入れるには、数字ボタンを押すだけです。候補の数字を付けたり外したりするには、数字ボタンを長押しします。\n\n「？」ボタンで、埋めたマスに間違いがないか確かめられます。\n\n途中でやめるときは、白い熊 GNU Gauguin がゲームを自動で保存します。</string>
     <string name="help_dismiss_dialog_button">OK</string>
     <string name="about_version_title">バージョン</string>
     <string name="about_license_title">ライセンス</string>

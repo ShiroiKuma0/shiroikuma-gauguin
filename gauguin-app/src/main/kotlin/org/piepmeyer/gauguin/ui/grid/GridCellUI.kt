@@ -3,6 +3,7 @@ package org.piepmeyer.gauguin.ui.grid
 import android.graphics.Canvas
 import android.graphics.CornerPathEffect
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import org.piepmeyer.gauguin.grid.GridCell
 import org.piepmeyer.gauguin.options.NumeralSystem
@@ -38,7 +39,7 @@ class GridCellUI(
         this.westPixel = padding.first + cellSize.first * cell.column
         this.northPixel = padding.second + cellSize.second * cell.row
 
-        drawCellBackground(canvas, layoutDetails, showBadMaths, markDuplicatedInRowOrColumn, fastFinishMode)
+        drawCellBackground(canvas, grid, layoutDetails, showBadMaths, markDuplicatedInRowOrColumn, fastFinishMode)
 
         if (grid.grid.getCellAt(cell.row, cell.column + 1) != null &&
             cell.cage == grid.grid.getCage(cell.row, cell.column + 1)
@@ -147,6 +148,7 @@ class GridCellUI(
 
     private fun drawCellBackground(
         canvas: Canvas,
+        grid: GridUI,
         layoutDetails: GridLayoutDetails,
         showBadMaths: Boolean,
         markDuplicatedInRowOrColumn: Boolean,
@@ -156,7 +158,83 @@ class GridCellUI(
 
         val paint = paintHolder.cellBackgroundPaint(cell, badMathInCage, markDuplicatedInRowOrColumn, fastFinishMode) ?: return
 
+        if (paintHolder.isSelectionShade(paint)) {
+            drawSelectionShade(canvas, grid, layoutDetails, paint)
+            return
+        }
+
         drawCellRect(layoutDetails, paint, canvas)
+    }
+
+    /**
+     * 白い熊 fork: the shade of a selected cell (2026-12-02). It fills the cell up to the cage's
+     * frame and, towards a neighbour of the same cage, up to the cell's edge — so that selected
+     * cells lying side by side in a cage form one band.
+     */
+    private fun drawSelectionShade(
+        canvas: Canvas,
+        grid: GridUI,
+        layoutDetails: GridLayoutDetails,
+        paint: Paint,
+    ) {
+        fun sameCage(
+            rowStep: Int,
+            columnStep: Int,
+        ): Boolean {
+            val row = cell.row + rowStep
+            val column = cell.column + columnStep
+            if (row < 0 || column < 0 || row >= grid.grid.gridSize.height || column >= grid.grid.gridSize.width) return false
+            return cell.cage == grid.grid.getCage(row, column)
+        }
+
+        val north = sameCage(-1, 0)
+        val south = sameCage(1, 0)
+        val west = sameCage(0, -1)
+        val east = sameCage(0, 1)
+
+        val inset = layoutDetails.offsetDistance().toFloat()
+        val radius = layoutDetails.gridPaintRadius()
+        val rect =
+            RectF(
+                westPixel + if (west) 0f else inset,
+                northPixel + if (north) 0f else inset,
+                eastPixel - if (east) 0f else inset,
+                southPixel - if (south) 0f else inset,
+            )
+
+        fun corner(
+            first: Boolean,
+            second: Boolean,
+        ) = if (!first && !second) radius else 0f
+
+        val northWest = corner(north, west)
+        val northEast = corner(north, east)
+        val southEast = corner(south, east)
+        val southWest = corner(south, west)
+        val path = Path()
+        path.addRoundRect(
+            rect,
+            floatArrayOf(northWest, northWest, northEast, northEast, southEast, southEast, southWest, southWest),
+            Path.Direction.CW,
+        )
+
+        // where the cage turns a corner around a foreign cell, its frame cuts this cell's corner
+        fun cut(
+            rowStep: Int,
+            columnStep: Int,
+        ) {
+            if (!sameCage(rowStep, 0) || !sameCage(0, columnStep) || sameCage(rowStep, columnStep)) return
+            val x = if (columnStep < 0) westPixel else eastPixel - inset
+            val y = if (rowStep < 0) northPixel else southPixel - inset
+            path.op(Path().apply { addRect(x, y, x + inset, y + inset, Path.Direction.CW) }, Path.Op.DIFFERENCE)
+        }
+        cut(-1, -1)
+        cut(-1, 1)
+        cut(1, -1)
+        cut(1, 1)
+
+        paint.pathEffect = null
+        canvas.drawPath(path, paint)
     }
 
     private fun drawSelectionRect(

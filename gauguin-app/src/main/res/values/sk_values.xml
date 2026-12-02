@@ -7,6 +7,9 @@
     <item name="tag_sk_dialog_keep" type="id" />
     <item name="tag_sk_font" type="id" />
     <item name="tag_sk_list" type="id" />
+    <item name="tag_sk_keypad_one_row" type="id" />
+    <item name="tag_sk_keypad_keys" type="id" />
+    <item name="tag_sk_keypad_room" type="id" />
     <item name="sk_preference_action" type="id" />
     <!-- a drawer row's own text size and height, kept so that a size knob is applied once -->
     <item name="sk_tag_base_text" type="id" />

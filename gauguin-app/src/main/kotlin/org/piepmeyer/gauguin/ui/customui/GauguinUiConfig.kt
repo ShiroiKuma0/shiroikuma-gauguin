@@ -163,6 +163,7 @@ class GauguinUiConfig(
         const val GRID_CELL_BACKGROUND = "gauguin_ui_grid_cell_background"
         const val GRID_SELECTED_BACKGROUND = "gauguin_ui_grid_selected_background"
         const val GRID_CORNER = "gauguin_ui_grid_corner"
+        const val GRID_MULTI_SELECT = "gauguin_ui_grid_multi_select"
 
         // grid — lines
         const val CAGE_BORDER_COLOR = "gauguin_ui_cage_border_color"
@@ -198,6 +199,7 @@ class GauguinUiConfig(
         const val KEY_BORDER_COLOR = "gauguin_ui_key_border_color"
         const val KEY_BORDER_WIDTH = "gauguin_ui_key_border_width"
         const val KEY_CORNER = "gauguin_ui_key_corner"
+        const val KEY_TAP_ENTERS = "gauguin_ui_key_tap_enters"
 
         // top panel
         const val TOP_BACKGROUND = "gauguin_ui_top_background"
@@ -246,6 +248,8 @@ class GauguinUiConfig(
                 Spec(FONT_SIZE, Kind.SLIDER, 100, UiCategory.GLOBAL, org.piepmeyer.gauguin.R.string.gauguin_ui_font_size, 50, 250, sub = true),
                 Spec(FONT_ITALIC, Kind.TOGGLE, false, UiCategory.GLOBAL, org.piepmeyer.gauguin.R.string.gauguin_ui_font_italic, sub = true),
                 // --- grid ---------------------------------------------------------------------
+                // slide over cells, or long-press and tap, to select several (BoardSelection)
+                Spec(GRID_MULTI_SELECT, Kind.TOGGLE, true, UiCategory.GRID, org.piepmeyer.gauguin.R.string.gauguin_ui_grid_multi_select, sub = true),
                 Spec(GRID_CORNER, Kind.SLIDER, 0, UiCategory.GRID, org.piepmeyer.gauguin.R.string.gauguin_ui_grid_corner, 0, 32, sub = true),
                 Spec(CAGE_BORDER_WIDTH, Kind.SLIDER, 4, UiCategory.GRID, org.piepmeyer.gauguin.R.string.gauguin_ui_cage_border_width, 0, 16, sub = true),
                 Spec(CELL_BORDER_WIDTH, Kind.SLIDER, 1, UiCategory.GRID, org.piepmeyer.gauguin.R.string.gauguin_ui_cell_border_width, 0, 12, sub = true),
@@ -257,11 +261,13 @@ class GauguinUiConfig(
                 Spec(POSSIBLES_SIZE, Kind.SLIDER, 100, UiCategory.GRID, org.piepmeyer.gauguin.R.string.gauguin_ui_possibles_size, 40, 250, sub = true),
                 Spec(POSSIBLES_FONT, Kind.FONT, "", UiCategory.GRID, org.piepmeyer.gauguin.R.string.gauguin_ui_possibles_font, sub = true),
                 // --- keypad -------------------------------------------------------------------
+                // a tap enters the number and a long-press a possible number; off, upstream's way round
+                Spec(KEY_TAP_ENTERS, Kind.TOGGLE, true, UiCategory.KEYPAD, org.piepmeyer.gauguin.R.string.gauguin_ui_key_tap_enters, sub = true),
                 Spec(KEY_TEXT_SIZE, Kind.SLIDER, 100, UiCategory.KEYPAD, org.piepmeyer.gauguin.R.string.gauguin_ui_key_text_size, 50, 250, sub = true),
                 Spec(KEY_FONT, Kind.FONT, "", UiCategory.KEYPAD, org.piepmeyer.gauguin.R.string.gauguin_ui_key_font, sub = true),
                 Spec(KEY_WEIGHT, Kind.SLIDER, 0, UiCategory.KEYPAD, org.piepmeyer.gauguin.R.string.gauguin_ui_key_weight, 0, 900, sub = true),
-                Spec(KEY_BORDER_WIDTH, Kind.SLIDER, 2, UiCategory.KEYPAD, org.piepmeyer.gauguin.R.string.gauguin_ui_key_border_width, 0, 12, sub = true),
-                Spec(KEY_CORNER, Kind.SLIDER, 10, UiCategory.KEYPAD, org.piepmeyer.gauguin.R.string.gauguin_ui_key_corner, 0, 40, sub = true),
+                Spec(KEY_BORDER_WIDTH, Kind.SLIDER, 1, UiCategory.KEYPAD, org.piepmeyer.gauguin.R.string.gauguin_ui_key_border_width, 0, 12, sub = true),
+                Spec(KEY_CORNER, Kind.SLIDER, 32, UiCategory.KEYPAD, org.piepmeyer.gauguin.R.string.gauguin_ui_key_corner, 0, 40, sub = true),
                 // --- top panel ----------------------------------------------------------------
                 Spec(TOP_TEXT_SIZE, Kind.SLIDER, 100, UiCategory.TOP_PANEL, org.piepmeyer.gauguin.R.string.gauguin_ui_top_text_size, 50, 250, sub = true),
                 Spec(TOP_FONT, Kind.FONT, "", UiCategory.TOP_PANEL, org.piepmeyer.gauguin.R.string.gauguin_ui_top_font, sub = true),

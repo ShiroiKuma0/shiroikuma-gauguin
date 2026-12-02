@@ -24,7 +24,7 @@
     <color name="sk_role_field_frame">#FFFFFF00</color>
     <color name="sk_role_grid_background">#FF000000</color>
     <color name="sk_role_grid_cell_background">#FF000000</color>
-    <color name="sk_role_grid_selected_background">#FF333300</color>
+    <color name="sk_role_grid_selected_background">#FF454500</color>
     <color name="sk_role_cage_border">#FFFFFF00</color>
     <color name="sk_role_cell_border">#FFC8C800</color>
     <color name="sk_role_value">#FFFFFF00</color>

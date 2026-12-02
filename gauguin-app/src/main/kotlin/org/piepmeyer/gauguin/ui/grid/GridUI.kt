@@ -387,6 +387,12 @@ class GridUI :
         arg0: View,
         event: MotionEvent,
     ): Boolean {
+        // 白い熊 fork: a slide, or taps after a long-press, select several cells.
+        if (org.piepmeyer.gauguin.ui.customui.BoardSelection
+                .onTouch(this, grid, event, ::getCell)
+        ) {
+            return false
+        }
         if (event.action != MotionEvent.ACTION_DOWN) {
             return false
         }

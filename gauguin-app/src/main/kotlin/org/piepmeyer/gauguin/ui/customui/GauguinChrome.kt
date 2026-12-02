@@ -6,17 +6,20 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.isVisible
 import androidx.core.view.iterator
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomappbar.BottomAppBar
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.mikepenz.materialdrawer.model.BaseDrawerItem
 import com.mikepenz.materialdrawer.widget.MaterialDrawerSliderView
 import org.piepmeyer.gauguin.R
@@ -342,10 +345,24 @@ object GauguinChrome {
             }
         parent.addView(button, params)
 
-        // right above the bar, at the bar's own start, wherever the layout and the insets put it
+        // right above the bar, at the bar's own start, wherever the layout and the insets put it.
+        // Beside the one-row pad it sits lower (白い熊, 2026-12-02): the top of its three lines
+        // level with the keys' top, so that the grid above has the corner to itself. The glyph
+        // still lies above the system's gesture window, whose late touches the lift was for.
+        val keypad = parent.findViewById<View>(R.id.keypadFrame)
+
         fun place() {
             if (parent.height == 0) return
-            val bottom = parent.height - bar.top
+            val oneRow = keypad != null && keypad.getTag(R.id.tag_sk_keypad_one_row) == true && keypad.height > 0
+            val bottom =
+                if (oneRow) {
+                    val keysTop = IntArray(2).also(keypad!!::getLocationInWindow)[1] - IntArray(2).also(parent::getLocationInWindow)[1]
+                    // the lines begin 18 dp under the button's top: 12 dp to the glyph, 6 dp inside it
+                    val top = keysTop - (18 * bar.resources.displayMetrics.density).toInt()
+                    (parent.height - top - size).coerceAtLeast(0)
+                } else {
+                    parent.height - bar.top
+                }
             val start = if (bar.layoutDirection == View.LAYOUT_DIRECTION_RTL) parent.width - bar.right else bar.left
             val current = button.layoutParams as androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
             if (current.bottomMargin != bottom || current.marginStart != start) {
@@ -355,9 +372,34 @@ object GauguinChrome {
             }
         }
         bar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> bar.post { place() } }
+        keypad?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> bar.post { place() } }
         bar.post { place() }
         return button
     }
+
+    /**
+     * The number pad's keys are round with a thin frame (白い熊, 2026-12-02), so that the pad does
+     * not look like the board's cages: the defaults of the Keypad section's two sliders changed
+     * from a 2 dp frame and a 10 dp corner to 1 dp and 32 dp. Once per installation the values
+     * stored under the old look are dropped, so that the new defaults show; the sliders stay
+     * 白い熊's afterwards.
+     */
+    private fun roundKeysOnce(own: android.content.SharedPreferences) {
+        if (own.getBoolean(KEYS_ROUND, false)) return
+        own
+            .edit()
+            .remove(GauguinUiConfig.KEY_BORDER_WIDTH)
+            .remove(GauguinUiConfig.KEY_CORNER)
+            .putBoolean(KEYS_ROUND, true)
+            .apply()
+    }
+
+    /**
+     * What the pad's keys do (白い熊, 2026-12-02): a tap enters the number and a long-press a
+     * possible number — the other way round from upstream, whose order the switch in the UI
+     * page's Keypad section brings back.
+     */
+    fun tapEntersNumber(context: Context): Boolean = GauguinUiConfig(context).bool(GauguinUiConfig.KEY_TAP_ENTERS)
 
     /**
      * 白い熊 wants the grid as large as the screen allows (2026-11-24). Upstream caps a cell at the
@@ -367,6 +409,7 @@ object GauguinChrome {
      */
     fun growGridOnce(context: Context) {
         val own = context.getSharedPreferences(GauguinUiConfig.PREFS, Context.MODE_PRIVATE)
+        roundKeysOnce(own)
         if (own.getBoolean(GRID_GROWN, false)) return
         androidx.preference.PreferenceManager
             .getDefaultSharedPreferences(context)
@@ -380,7 +423,8 @@ object GauguinChrome {
      * On a large screen held upright (an unfolded phone, a tablet in portrait) upstream puts the
      * number pad beside the grid, which costs the grid a third of the width. The fork moves the
      * pad under the grid there, the way upstream's own smaller layouts have it, so that the grid
-     * gets the whole width. Upstream's layout file stays as it is: the constraints are rewired
+     * gets the whole width — and as one row of keys ([keypadOneRow]), so that it gets the height
+     * too. Upstream's layout file stays as it is: the constraints are rewired
      * here, and only when the pad really is beside the grid.
      */
     fun keypadToBottom(root: View) {
@@ -402,8 +446,9 @@ object GauguinChrome {
                     listOf(ConstraintSet.START, ConstraintSet.END, ConstraintSet.TOP, ConstraintSet.BOTTOM).forEach { clear(id, it) }
                 }
 
-            connect(R.id.gridview, ConstraintSet.TOP, R.id.gameTopFrame, ConstraintSet.BOTTOM, gap)
-            connect(R.id.gridview, ConstraintSet.BOTTOM, R.id.keypadFrame, ConstraintSet.TOP, gap)
+            // close above and below, so that the grid takes what the screen's sides leave it
+            connect(R.id.gridview, ConstraintSet.TOP, R.id.gameTopFrame, ConstraintSet.BOTTOM, gap / 4)
+            connect(R.id.gridview, ConstraintSet.BOTTOM, R.id.keypadFrame, ConstraintSet.TOP, gap / 2)
             connect(R.id.gridview, ConstraintSet.START, parent, ConstraintSet.START, gap)
             connect(R.id.gridview, ConstraintSet.END, parent, ConstraintSet.END, gap)
 
@@ -432,11 +477,190 @@ object GauguinChrome {
 
             applyTo(layout)
         }
+        // the pad's fragment, attached after this, lays its keys out in one row
+        keypad.setTag(R.id.tag_sk_keypad_one_row, true)
 
-        // room for the bottom bar and its button, as in upstream's layouts with the pad below
-        (layout.layoutParams as? ViewGroup.MarginLayoutParams)?.let { params ->
-            params.bottomMargin = (72 * density).toInt()
+        hintBesideKeypad(root, layout, keypad)
+    }
+
+    /**
+     * Where the pad is one row under the grid, the "?" button leaves the bottom bar's upper edge
+     * and sits **to the right of the row of keys**, in its small size, and the row goes **all the
+     * way down, onto one line with the bottom bar's three actions** (白い熊, 2026-12-02): the keys
+     * stand on the screen's lower edge, and the actions — the bar is 48 dp high, a key 64 dp —
+     * are raised the few dp it takes to centre them on the keys. That gives the grid the whole
+     * height above. 白い熊 chose this over stopping above the system's gesture window (the lowest
+     * 40 dp, where a touch reaches the app some 300 ms late, measured 2026-11-24).
+     *
+     * Keys and "?" together are centred on the screen where that leaves them clear of the bar's
+     * menu button at the left and its actions at the right; otherwise they are pushed into the
+     * room between the two, and keys too many for that room are narrowed ([fitKeys]).
+     *
+     * The "?" button lives in the activity's coordinator, not beside the pad, so it is
+     * unanchored from the bar and moved to the pad's place after every layout.
+     */
+    private fun hintBesideKeypad(
+        root: View,
+        layout: ConstraintLayout,
+        keypad: View,
+    ) {
+        val density = root.resources.displayMetrics.density
+
+        fun dp(value: Int) = (value * density).toInt()
+
+        fun setBottomMargin(margin: Int) {
+            val params = layout.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+            if (params.bottomMargin == margin) return
+            params.bottomMargin = margin
             layout.layoutParams = params
+        }
+
+        val bar = root.findViewById<BottomAppBar>(R.id.mainBottomAppBar)
+        val fab = root.findViewById<FloatingActionButton>(R.id.hint)
+        val coordinated = fab?.layoutParams as? CoordinatorLayout.LayoutParams
+        if (fab == null || coordinated == null) {
+            // no button to move: room for the bottom bar, as in upstream's layouts with the pad below
+            setBottomMargin(dp(72))
+            return
+        }
+        coordinated.anchorId = View.NO_ID
+        coordinated.anchorGravity = Gravity.NO_GRAVITY
+        coordinated.gravity = Gravity.TOP or Gravity.LEFT
+        fab.layoutParams = coordinated
+        fab.size = FloatingActionButton.SIZE_MINI
+        setBottomMargin(0)
+        // the keys now reach into the bar's band: drawn and touched above the bar, which would
+        // otherwise cover them with its ground and swallow their touches. The layout has no
+        // ground of its own, and a touch beside the keys still falls through to the bar.
+        layout.translationZ = dp(16).toFloat()
+
+        val gap = dp(12)
+        val edge = dp(8)
+        val beside = listOfNotNull(keypad, root.findViewById<View>(R.id.fastFinishingModeFrame))
+        val place =
+            Runnable {
+                val parent = fab.parent as? View
+                if (parent != null && keypad.width > 0 && fab.width > 0) {
+                    val screen = root.rootView.width
+                    val menu = root.rootView.findViewById<View>(R.id.sk_main_menu) ?: bar?.let { firstChild<android.widget.ImageButton>(it) }
+                    val actions = bar?.let { firstChild<androidx.appcompat.widget.ActionMenuView>(it) }
+
+                    // the room between the bar's own buttons
+                    val roomLeft =
+                        if (menu != null && menu.isShown && menu.width > 0) IntArray(2).also(menu::getLocationInWindow)[0] + menu.width + edge else 2 * edge
+                    val roomRight =
+                        if (actions != null && actions.width > 0) IntArray(2).also(actions::getLocationInWindow)[0] - edge else screen - 2 * edge
+                    val room = roomRight - roomLeft - gap - fab.width
+                    (keypad as? ViewGroup)?.getChildAt(0)?.let { pad ->
+                        pad.setTag(R.id.tag_sk_keypad_room, room)
+                        fitKeys(pad)
+                    }
+
+                    // keys and "?" as one group: centred on the screen, pushed into the room if need be
+                    val group = keypad.width + gap + fab.width
+                    val wanted = ((screen - group) / 2).coerceAtMost(roomRight - group).coerceAtLeast(roomLeft)
+                    val pad = IntArray(2).also(keypad::getLocationInWindow)
+                    val shift = keypad.translationX + (wanted - pad[0])
+                    beside.forEach { it.translationX = shift }
+
+                    val origin = IntArray(2).also(parent::getLocationInWindow)
+                    val centre = pad[1] + keypad.height / 2f
+                    fab.x = (wanted - origin[0] + keypad.width + gap).toFloat()
+                    fab.y = centre - origin[1] - fab.height / 2f
+
+                    // the bar's actions onto the keys' line
+                    if (actions != null && actions.height > 0) {
+                        val own = IntArray(2).also(actions::getLocationInWindow)[1] - actions.translationY + actions.height / 2f
+                        actions.translationY = centre - own
+                    }
+                }
+            }
+        val again = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fab.post(place) }
+        keypad.addOnLayoutChangeListener(again)
+        layout.addOnLayoutChangeListener(again)
+        fab.addOnLayoutChangeListener(again)
+        bar?.addOnLayoutChangeListener(again)
+    }
+
+    private inline fun <reified T : View> firstChild(group: ViewGroup): T? {
+        for (i in 0 until group.childCount) (group.getChildAt(i) as? T)?.let { return it }
+        return null
+    }
+
+    /**
+     * Under the grid of a large upright screen the number pad is **one row of keys** (白い熊,
+     * 2026-12-02): three rows of three took the height of two more rows from the grid. Called by
+     * the pad's fragment with its freshly inflated view; [container] is the frame the activity
+     * gave it, which [keypadToBottom] marked. Upstream's pad layout stays as it is — the keys'
+     * constraints are rewired here.
+     */
+    fun keypadOneRow(
+        container: View?,
+        pad: View,
+        keys: List<View>,
+    ) {
+        if (container?.getTag(R.id.tag_sk_keypad_one_row) != true) return
+        val layout = pad as? ConstraintLayout ?: return
+        ConstraintSet().apply {
+            clone(layout)
+            keys.forEachIndexed { index, key ->
+                listOf(ConstraintSet.START, ConstraintSet.END, ConstraintSet.TOP, ConstraintSet.BOTTOM).forEach { clear(key.id, it) }
+                connect(key.id, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
+                if (index == 0) {
+                    connect(key.id, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
+                    connect(key.id, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
+                } else {
+                    connect(key.id, ConstraintSet.START, keys[index - 1].id, ConstraintSet.END)
+                }
+            }
+            applyTo(layout)
+        }
+        pad.setTag(R.id.tag_sk_keypad_one_row, true)
+    }
+
+    /** Whether [pad] is the one-row pad; there the zero is the first key, not the last */
+    fun isKeypadOneRow(pad: View): Boolean = pad.getTag(R.id.tag_sk_keypad_one_row) == true
+
+    /**
+     * The one-row pad shows exactly the grid's [digits] keys: the pad's column count, which
+     * upstream reads from the view's tag, becomes that number. Does nothing for a pad left in
+     * upstream's rows.
+     */
+    fun keypadOneRowColumns(
+        pad: View,
+        keys: List<View>,
+        digits: Int,
+    ) {
+        if (pad.getTag(R.id.tag_sk_keypad_one_row) != true || digits <= 0) return
+        pad.tag = "${org.piepmeyer.gauguin.ui.main.KeyPadFragment.TAG_NAME_KEY_PAD_COLUMNS}=$digits"
+
+        pad.setTag(R.id.tag_sk_keypad_keys, keys to digits)
+        fitKeys(pad)
+    }
+
+    /**
+     * Keys too many for their room are narrowed to fit. The room is what [hintBesideKeypad]
+     * measured between the bar's buttons; before its first layout, the screen's width less its
+     * margins and the "?" button.
+     */
+    private fun fitKeys(pad: View) {
+        @Suppress("UNCHECKED_CAST")
+        val (keys, digits) = pad.getTag(R.id.tag_sk_keypad_keys) as? Pair<List<View>, Int> ?: return
+        val density = pad.resources.displayMetrics.density
+        val available =
+            pad.getTag(R.id.tag_sk_keypad_room) as? Int
+                ?: (pad.resources.displayMetrics.widthPixels - ((32 + 52) * density).toInt())
+        keys.forEach { key ->
+            val params = key.layoutParams as? ViewGroup.MarginLayoutParams ?: return@forEach
+            // the width the layout gave the key, kept once so that a smaller grid gets it back
+            val own = key.getTag(R.id.tag_sk_keypad_one_row) as? Int ?: params.width.also { key.setTag(R.id.tag_sk_keypad_one_row, it) }
+            if (own <= 0) return@forEach
+            val fitting = available / digits - params.leftMargin - params.rightMargin
+            val width = minOf(own, fitting).coerceAtLeast((24 * density).toInt())
+            if (params.width != width) {
+                params.width = width
+                key.layoutParams = params
+            }
         }
     }
 
@@ -488,7 +712,10 @@ object GauguinChrome {
 
     /** The long-press of the menu button, counted from the touch: as 白い熊 地図 has it */
     private const val LONG_PRESS_MS = 200L
-    private const val GRID_GROWN = "gauguin_ui_grid_grown"
+    // "_2": the first lift was undone whenever the settings page opened — its slider was declared
+    // with upstream's maximum of 96 dp and clamped the stored 240 to it; the declaration now says 240
+    private const val GRID_GROWN = "gauguin_ui_grid_grown_2"
+    private const val KEYS_ROUND = "gauguin_ui_keys_round"
 
     private val SCALED_TAG = "gauguin-chrome-scaled".hashCode()
 }

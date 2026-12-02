@@ -70,7 +70,7 @@ ROLES = [  # NAME, preference key, section, label, Japanese label, default
 
     ("GRID_BACKGROUND", P + "grid_background", "grid", "Grid background", "盤面の背景", R("BACKGROUND")),
     ("GRID_CELL_BACKGROUND", P + "grid_cell_background", "grid", "Cell background", "マスの背景", R("BACKGROUND")),
-    ("GRID_SELECTED_BACKGROUND", P + "grid_selected_background", "grid", "Selected cell", "選択中のマス", ("mix", 0.2)),
+    ("GRID_SELECTED_BACKGROUND", P + "grid_selected_background", "grid", "Selected cell", "選択中のマス", ("mix", 0.27)),
     ("CAGE_BORDER", P + "cage_border_color", "grid", "Cage lines", "ブロックの線", R("ACCENT")),
     ("CELL_BORDER", P + "cell_border_color", "grid", "Cell lines", "マスの線", ("mix", 0.785)),
     ("VALUE", P + "value_color", "grid", "Numbers", "数字", R("TEXT")),

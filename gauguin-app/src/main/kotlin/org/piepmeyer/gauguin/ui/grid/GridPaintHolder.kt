@@ -45,6 +45,10 @@ class GridPaintHolder(
 
     private val selectedPaint: Paint = Paint()
     private val selectedFastFinishModePaint: Paint = Paint()
+
+    // 白い熊 fork: a selected cell is told by a shade under it, not by a thick frame around it
+    private val selectedShadePaint: Paint = Paint().apply { flags = Paint.ANTI_ALIAS_FLAG; style = Paint.Style.FILL }
+    private var shadeSelection = false
     private val textOnSelectedFastFinishModePaint: Paint = Paint()
     private val lastModifiedPaint: Paint = Paint()
 
@@ -255,6 +259,8 @@ class GridPaintHolder(
         errorBackgroundPaint.color = withAlpha(errorColor, 128)
 
         selectedPaint.color = uiConfig.accentColor
+        selectedShadePaint.color = uiConfig.int(GauguinUiConfig.GRID_SELECTED_BACKGROUND)
+        shadeSelection = true
         selectedFastFinishModePaint.color = uiConfig.int(GauguinUiConfig.GRID_SELECTED_BACKGROUND)
         lastModifiedPaint.color = uiConfig.int(GauguinUiConfig.LAST_MODIFIED_COLOR)
         cheatedPaint.color = uiConfig.int(GauguinUiConfig.CHEATED_COLOR)
@@ -294,12 +300,16 @@ class GridPaintHolder(
         cell.isLastModified -> lastModifiedPaint
         cell.isCheated -> cheatedPaint
         (markDuplicatedInRowOrColumn && cell.duplicatedInRowOrColumn) || badMathInCage || cell.isInvalidHighlight -> errorBackgroundPaint
+        cell.isSelected && shadeSelection -> selectedShadePaint
         else -> null
     }
 
+    /** 白い熊 fork: whether [paint] is the selection's shade, which is drawn to the cage's frame */
+    fun isSelectionShade(paint: Paint): Boolean = paint === selectedShadePaint
+
     fun cellForegroundPaint(cell: GridCell) =
         when {
-            cell.isSelected -> selectedPaint
+            cell.isSelected && !shadeSelection -> selectedPaint
             else -> null
         }
 

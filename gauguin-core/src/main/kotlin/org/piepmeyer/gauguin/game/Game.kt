@@ -196,6 +196,36 @@ data class Game(
         gridUI.invalidate()
     }
 
+    /**
+     * 白い熊 fork: [number] as a possible number in every one of [cells] — the cells selected
+     * together on the board. Where all of them have it already, it is taken out of all instead.
+     * Cells holding a number, or revealed, are left alone. One step for undo.
+     */
+    fun enterPossibleNumberInCells(
+        cells: List<GridCell>,
+        number: Int,
+    ) {
+        if (!grid.isActive) return
+        val open = cells.filter { !it.isCheated && !it.isUserValueSet }
+        if (open.isEmpty()) return
+
+        gridHasBeenPlayed()
+        clearLastModified()
+
+        val add = open.any { !it.isPossible(number) }
+        var first = true
+        open.filter { it.isPossible(number) != add }.forEach { cell ->
+            undoManager.saveUndo(cell, !first)
+            first = false
+            cell.togglePossible(number)
+        }
+        lastPossibles = open.last().possibles.toSet()
+
+        updatePossibleSolutionState()
+        gridUI.requestFocus()
+        gridUI.invalidate()
+    }
+
     fun enterPossibleNumberCore(
         selectedCell: GridCell,
         number: Int,
