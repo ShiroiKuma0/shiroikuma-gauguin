@@ -285,6 +285,23 @@ data class Game(
     }
 
     fun eraseSelectedCell() {
+        // 白い熊 fork: with several cells selected together, all of them are cleared, as one undo step.
+        val selected = grid.cells.filter { it.isSelected }
+        if (selected.size > 1) {
+            if (!grid.isActive) return
+            val filled = selected.filter { !it.isCheated && (it.isUserValueSet || it.possibles.isNotEmpty()) }
+            if (filled.isEmpty()) return
+            clearLastModified()
+            filled.forEachIndexed { index, cell ->
+                undoManager.saveUndo(cell, index > 0)
+                cell.clearUserValue()
+                cell.clearPossibles()
+            }
+            userValueChanged()
+            gridUI.invalidate()
+            return
+        }
+
         val selectedCell = grid.selectedCell ?: return
 
         if (!grid.isActive || selectedCell.isCheated) {

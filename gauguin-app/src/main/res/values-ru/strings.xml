@@ -157,7 +157,7 @@
     <string name="statistics_diagram_threshold_average_value">Средняя</string>
     <string name="statistics_info_value_minimum_short">Мин</string>
     <string name="game_grid_cage_math_result_no_operator_shown">%1$s</string>
-    <string name="help_instructions_summary">Заполните ячейки сетки с помощью числовых кнопок. Чтобы ввести число в выбранную ячейку, нажмите и удерживайте числовую кнопку. Чтобы добавить или удалить вероятное число, просто нажмите числовую кнопку.\n\nИспользуйте вопросительный знак, чтобы проверить, нет ли ошибок в заполненных ячейках.\n\n白い熊 GNU Gauguin автоматически сохранит вашу игру, если вам нужно будет остановиться.</string>
+    <string name="help_instructions_summary">Заполните ячейки сетки с помощью числовых кнопок. Чтобы ввести число в выбранную ячейку, просто нажмите числовую кнопку. Чтобы добавить или удалить вероятное число, нажмите и удерживайте числовую кнопку.\n\nИспользуйте вопросительный знак, чтобы проверить, нет ли ошибок в заполненных ячейках.\n\n白い熊 GNU Gauguin автоматически сохранит вашу игру, если вам нужно будет остановиться.</string>
     <string name="dialog_restart_current_game_title">Перезапустить игру?</string>
     <string name="dialog_restart_current_game_message">Игра будет перезапущена.</string>
     <string name="new_grid_preview_banner_still_calculating">Превью...</string>

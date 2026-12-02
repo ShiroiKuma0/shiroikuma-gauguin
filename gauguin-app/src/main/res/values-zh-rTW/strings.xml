@@ -76,7 +76,7 @@
     <string name="statistics_info_value_average_short">Avg</string>
     <string name="statistics_dialog_reset_statistics_ok_button">確認</string>
     <string name="help_rules_summary">用可用的數字填寫每一行和每一列。每行和每列只能使用一次數字。 \n \n粗線表示“籠子”，每個籠子都有一個需要解決的數學題。例如，“5+”意味著籠子裡的所有數字必須加起來為 5。 \n \n每個籠子可以使用多個數字，只要每行或每列只有一個數字。</string>
-    <string name="help_instructions_summary">使用數字按鈕填格子。選擇格子並長按數字按鈕以輸入數字。添加或刪除不確定的數字，只需要單機數字按鈕。 \n \n點擊問號按鈕以檢索已填的格子中的錯誤。 \n \n當你需要停止時，白い熊 GNU Gauguin 會自動保存遊戲。</string>
+    <string name="help_instructions_summary">使用數字按鈕填格子。選擇格子並點擊數字按鈕以輸入數字。添加或刪除不確定的數字，需要長按數字按鈕。 \n \n點擊問號按鈕以檢索已填的格子中的錯誤。 \n \n當你需要停止時，白い熊 GNU Gauguin 會自動保存遊戲。</string>
     <string name="help_dismiss_dialog_button">確認</string>
     <string name="about_version_title">版本</string>
     <string name="about_license_title">許可協議</string>
